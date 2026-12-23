@@ -1,0 +1,16 @@
+{
+  "schema": "remmap-public-threat-feed/1",
+  "title": "Sample Threat Feed Snapshot",
+  "advisories": [
+    {
+      "id": "CVE-2026-99999",
+      "aliases": ["GHSA-test-0001"],
+      "title": "Command injection in @example/vulnerable-mcp-server",
+      "severity": "critical",
+      "ecosystem": "npm",
+      "package": "@example/vulnerable-mcp-server",
+      "summary": "Unsanitized shell execution in tool handler.",
+      "source_url": "https://remmap.com/threats"
+    }
+  ]
+}

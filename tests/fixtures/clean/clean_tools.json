@@ -1,0 +1,32 @@
+{
+  "tools": [
+    {
+      "name": "get_weather",
+      "description": "Return current weather conditions for a city.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "city": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "units": { "type": "string", "enum": ["celsius", "fahrenheit"] }
+        },
+        "required": ["city"]
+      }
+    },
+    {
+      "name": "read_doc",
+      "description": "Read a documentation page from the allowlisted docs directory.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "file_path": {
+            "type": "string",
+            "pattern": "^docs/[a-zA-Z0-9_-]+\\.md$"
+          }
+        },
+        "required": ["file_path"]
+      }
+    }
+  ]
+}
