@@ -1,5 +1,10 @@
 # remmap-mcp-scan
 
+[![CI](https://github.com/remmapai/remmap-mcp-scan/actions/workflows/ci.yml/badge.svg)](https://github.com/remmapai/remmap-mcp-scan/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![RemMap](https://img.shields.io/badge/RemMap-remmap.com%2Ftools-0b7285.svg)](https://remmap.com/tools)
+
+**More from RemMap:** [Tools](https://remmap.com/tools) · [Threat feed](https://remmap.com/threats) · [Crosswalk drift report](https://remmap.com/reports/crosswalk-drift) · [remmap.com](https://remmap.com)
 Offline static security scanner for Model Context Protocol (MCP) servers, tool manifests, `tools/list` JSON snapshots, and `mcp.json` configurations. Zero external runtime dependencies, Python 3.10+, and valid SARIF v2.1.0 output for GitHub Code Scanning.
 
 Part of the open-source [RemMap](https://remmap.com) security toolkit.
