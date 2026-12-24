@@ -218,6 +218,64 @@ RULES: dict[str, RuleMetadata] = {
         tags=("security", "mcp", "threat-feed", "cve"),
         cwe="CWE-1104",
     ),
+    "MCP040": RuleMetadata(
+        rule_id="MCP040",
+        name="PhysicalActuationMissingAnnotations",
+        category="iot-safety",
+        default_severity=Severity.MEDIUM,
+        short_description="Physical-actuation IoT/OT tool missing or misstating MCP tool annotations",
+        full_description=(
+            "An MCP tool whose name, description, or parameters indicate physical actuation or "
+            "device state change (locks, doors, garage doors, alarms, HVAC, relays, switches, "
+            "valves, motors, shutters, breakers, PLC/Modbus/OPC UA writes, MQTT control publishes) "
+            "declares neither annotations.destructiveHint nor annotations.readOnlyHint, or "
+            "declares readOnlyHint=true even though it changes physical or device state."
+        ),
+        remediation=(
+            "Declare annotations.readOnlyHint=false and annotations.destructiveHint=true on tools "
+            "that change physical or device state, and never mark actuation tools as read-only."
+        ),
+        tags=("security", "mcp", "iot", "ot", "physical-action", "annotations"),
+        cwe="CWE-693",
+    ),
+    "MCP041": RuleMetadata(
+        rule_id="MCP041",
+        name="UnboundedPhysicalActuation",
+        category="iot-safety",
+        default_severity=Severity.HIGH,
+        short_description="Physical-control tool lacks confirmation guardrail or numeric safety bounds",
+        full_description=(
+            "A physical-control MCP tool has no explicit confirmation parameter (such as confirm, "
+            "approval_token, or dry_run) for human-in-the-loop review, or accepts a numeric "
+            "setpoint (temperature, voltage, speed, pressure, duration, position) without "
+            "minimum/maximum range bounds or an enum."
+        ),
+        remediation=(
+            "Require an explicit confirmation or approval parameter (or a dry_run mode) for "
+            "physical actions, and constrain numeric setpoints with minimum/maximum bounds or an enum."
+        ),
+        tags=("security", "mcp", "iot", "ot", "physical-action", "human-in-the-loop"),
+        cwe="CWE-20",
+    ),
+    "MCP042": RuleMetadata(
+        rule_id="MCP042",
+        name="OverbroadIotTargetScope",
+        category="iot-safety",
+        default_severity=Severity.HIGH,
+        short_description="Overbroad IoT/OT wildcard or bulk target scope",
+        full_description=(
+            "An IoT or OT MCP tool accepts MQTT/CoAP topics, Modbus registers or coils, OPC UA "
+            "node IDs, or smart-home entity targets as raw strings without an enum allowlist, "
+            "const, or pattern constraint, or explicitly allows wildcard ('#', '+') or bulk "
+            "selectors ('all', '*', 'domain.*')."
+        ),
+        remediation=(
+            "Restrict topic, register, coil, node, and entity parameters to an explicit enum "
+            "allowlist or a strict pattern that excludes wildcards and bulk selectors."
+        ),
+        tags=("security", "mcp", "iot", "ot", "mqtt", "scope"),
+        cwe="CWE-284",
+    ),
 }
 
 

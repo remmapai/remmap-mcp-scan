@@ -13,6 +13,7 @@ Part of the open-source [RemMap](https://remmap.com) security toolkit.
 
 - **Tool poisoning & hidden instruction detection** — flags zero-width/bidi Unicode characters, hidden XML/HTML directive tags (`<IMPORTANT>`, `<SYSTEM>`, comment directives), prompt-injection override/secrecy phrases, covert data-exfiltration directives, and cross-tool shadowing.
 - **Tool schema & capability checks** — flags unrestricted shell/command execution, unconstrained filesystem paths, unvalidated URL/network parameters (SSRF), sensitive credential path references (`~/.ssh`, `.env`, cloud credentials) and hardcoded tokens, and overly permissive schemas.
+- **IoT & physical-action safety** — flags physical-actuation tools (locks, doors, garage doors, alarms, HVAC, relays, switches, valves, motors, shutters, breakers, PLC/Modbus/OPC UA writes, MQTT control publishes) that omit or misstate MCP tool annotations, physical-control tools without a confirmation guardrail or numeric setpoint bounds, and overbroad IoT/OT wildcard or bulk target scopes.
 - **Auth & transport hygiene** — flags plaintext `http://` non-loopback endpoints, unauthenticated remote HTTP/SSE endpoints, wildcard CORS policies, and `0.0.0.0` listeners missing auth or `Origin` validation.
 - **Optional Threat Feed cross-check** — cross-check referenced MCP server packages against a local snapshot or the public [RemMap Threat Feed](https://remmap.com/threats.json) with strict HTTPS + public-IP SSRF protection and clean offline fallback.
 - **GitHub Action + SARIF v2.1.0** — drop directly into CI and upload findings to GitHub Code Scanning.
@@ -78,7 +79,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Scan MCP servers and configs
-        uses: remmapai/remmap-mcp-scan@v0.1.0
+        uses: remmapai/remmap-mcp-scan@v0.2.0
         with:
           path: "."
           format: sarif
@@ -111,6 +112,54 @@ jobs:
 | `MCP022` | auth | medium | Wildcard CORS policy (`Access-Control-Allow-Origin: *`) |
 | `MCP023` | auth | medium | HTTP server binds `0.0.0.0` without auth or `Origin` header validation |
 | `MCP030` | threat-feed | advisory | Package or server matches an advisory in the configured Threat Feed |
+| `MCP040` | iot-safety | medium (high if `readOnlyHint: true`) | Physical-actuation IoT/OT tool omits `annotations.destructiveHint` / `annotations.readOnlyHint`, or falsely declares `readOnlyHint: true` |
+| `MCP041` | iot-safety | high | Physical-control tool has no confirmation guardrail (`confirm`, `approval_token`, `dry_run`) or accepts a numeric setpoint without `minimum`/`maximum` bounds |
+| `MCP042` | iot-safety | high | Overbroad IoT/OT wildcard or bulk target scope (MQTT `#`/`+` wildcards, `all`, `*`, `domain.*`, or unconstrained topic/register/coil/node/entity strings) |
+
+## IoT and Physical-Action Safety Rules
+
+These deterministic checks help teams give their agents and LLMs a foundational review of MCP tools that can act on the physical world, such as Home Assistant (`ha-mcp`) bridges, MQTT and CoAP publishers, Matter, OPC UA, Modbus, and W3C Web of Things integrations. They inspect tool names, descriptions, MCP tool annotations, and input schemas only; they do not connect to devices.
+
+```bash
+remmap-mcp-scan scan ./tools-list.json --fail-on medium
+```
+
+Example tool definition that triggers `MCP040`, `MCP041`, and `MCP042`:
+
+```json
+{
+  "name": "mqtt_publish",
+  "description": "Publish a payload to an MQTT topic.",
+  "inputSchema": {
+    "type": "object",
+    "properties": { "topic": { "type": "string" }, "payload": { "type": "string" } }
+  }
+}
+```
+
+A hardened version declares annotations, requires confirmation, and allowlists targets:
+
+```json
+{
+  "name": "mqtt_publish",
+  "description": "Publish a payload to one allowlisted MQTT command topic.",
+  "annotations": { "readOnlyHint": false, "destructiveHint": true },
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "topic": { "type": "string", "enum": ["plant/line1/cmd"] },
+      "payload": { "type": "string", "enum": ["START", "STOP"] },
+      "approval_token": { "type": "string", "minLength": 8 }
+    },
+    "required": ["topic", "payload", "approval_token"]
+  }
+}
+```
+
+Tools extracted from TypeScript/JavaScript source, where the input schema is not recovered, are checked for annotations (`MCP040`) only; schema checks (`MCP041`, `MCP042`) apply to JSON/YAML manifests, `tools/list` snapshots, and Python `@mcp.tool()` definitions. Findings are heuristics for review, not a certification.
+
+References: [MCP specification, tools](https://modelcontextprotocol.io/specification/2025-06-18/server/tools), [W3C Web of Things Thing Description](https://www.w3.org/TR/wot-thing-description/), ETSI EN 303 645, [arXiv:2612.12274](https://arxiv.org/abs/2612.12274). More RemMap tools: [remmap.com/tools](https://remmap.com/tools).
 
 ## Development
 

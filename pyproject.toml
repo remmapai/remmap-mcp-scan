@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "remmap-mcp-scan"
-version = "0.1.0"
+version = "0.2.0"
 description = "Offline static security scanner for MCP servers, tool manifests, and MCP configurations with SARIF v2.1.0 output."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
 authors = [{ name = "RemMap", email = "contact@remmap.com" }]
-keywords = ["mcp", "model-context-protocol", "security", "scanner", "sarif", "ai-agents", "static-analysis"]
+keywords = ["mcp", "model-context-protocol", "security", "scanner", "sarif", "ai-agents", "static-analysis", "iot", "ot-security"]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",

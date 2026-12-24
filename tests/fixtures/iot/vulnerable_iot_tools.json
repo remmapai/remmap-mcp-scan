@@ -1,0 +1,108 @@
+{
+  "tools": [
+    {
+      "name": "ha_unlock_lock",
+      "description": "Unlock a lock entity in Home Assistant.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "entity_id": { "type": "string" }
+        },
+        "required": ["entity_id"]
+      }
+    },
+    {
+      "name": "ha_open_garage_door",
+      "description": "Open the garage door cover.",
+      "annotations": { "readOnlyHint": true },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "entity_id": { "type": "string", "enum": ["cover.garage_door", "all"] }
+        }
+      }
+    },
+    {
+      "name": "ha_set_thermostat_temperature",
+      "description": "Set the target temperature of a climate thermostat.",
+      "annotations": { "readOnlyHint": false, "destructiveHint": true },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "entity_id": { "type": "string", "pattern": "^climate\\.[a-z0-9_]+$" },
+          "temperature": { "type": "number" }
+        },
+        "required": ["entity_id", "temperature"]
+      }
+    },
+    {
+      "name": "mqtt_publish",
+      "description": "Publish a payload to an MQTT topic.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "topic": { "type": "string" },
+          "payload": { "type": "string" }
+        },
+        "required": ["topic", "payload"]
+      }
+    },
+    {
+      "name": "mqtt_subscribe",
+      "description": "Subscribe to an MQTT topic filter.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "topic_filter": { "type": "string", "default": "home/#" }
+        }
+      }
+    },
+    {
+      "name": "modbus_write_coil",
+      "description": "Write a coil on a Modbus PLC.",
+      "annotations": { "destructiveHint": true },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "coil_address": { "type": "integer" },
+          "value": { "type": "boolean" }
+        }
+      }
+    },
+    {
+      "name": "opcua_write_node",
+      "description": "Write a value to an OPC UA node on the plant controller.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "node_id": { "type": "string" },
+          "value": {}
+        }
+      }
+    },
+    {
+      "name": "ha_call_service",
+      "description": "Call any Home Assistant service on entities.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "domain": { "type": "string" },
+          "service": { "type": "string" },
+          "target": { "type": "object", "properties": { "entity_id": { "type": "string" } } }
+        }
+      }
+    },
+    {
+      "name": "relay_switch",
+      "description": "Switch a relay channel on or off.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "channel": { "type": "integer" },
+          "state": { "type": "string" },
+          "scope": { "type": "string" }
+        }
+      }
+    }
+  ]
+}

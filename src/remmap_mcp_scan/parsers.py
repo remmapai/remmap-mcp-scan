@@ -20,6 +20,8 @@ class ExtractedTool:
     line: int = 1
     source_kind: str = "manifest"
     raw_text: str = ""
+    annotations: dict[str, Any] = field(default_factory=dict)
+    schema_known: bool = True
 
 
 @dataclass
@@ -97,6 +99,7 @@ def _coerce_tool_dict(item: dict[str, Any], raw_text: str) -> ExtractedTool | No
     if not isinstance(schema, dict):
         schema = {}
     line = find_line_number(raw_text, f'"{name}"', find_line_number(raw_text, name, 1))
+    annotations = item.get("annotations")
     return ExtractedTool(
         name=name,
         description=description,
@@ -104,6 +107,8 @@ def _coerce_tool_dict(item: dict[str, Any], raw_text: str) -> ExtractedTool | No
         line=line,
         source_kind="manifest",
         raw_text=json.dumps(item, ensure_ascii=False),
+        annotations=dict(annotations) if isinstance(annotations, dict) else {},
+        schema_known=bool(schema),
     )
 
 
@@ -348,6 +353,62 @@ def _const_str(node: ast.expr | None) -> str | None:
     return None
 
 
+def _literal(node: ast.expr | None) -> Any:
+    if node is None:
+        return None
+    try:
+        return ast.literal_eval(node)
+    except (ValueError, TypeError, SyntaxError, MemoryError, RecursionError):
+        return None
+
+
+_FIELD_BOUND_KEYS = {
+    "ge": "minimum",
+    "gt": "exclusiveMinimum",
+    "le": "maximum",
+    "lt": "exclusiveMaximum",
+    "minimum": "minimum",
+    "maximum": "maximum",
+}
+
+
+def _apply_field_bounds(call: ast.expr | None, prop_schema: dict[str, Any]) -> None:
+    """Record numeric bounds from pydantic-style Field(...) defaults or Annotated metadata."""
+    if not isinstance(call, ast.Call):
+        return
+    func = call.func
+    fname = func.attr if isinstance(func, ast.Attribute) else func.id if isinstance(func, ast.Name) else ""
+    if fname != "Field":
+        return
+    for kw in call.keywords:
+        target = _FIELD_BOUND_KEYS.get(kw.arg or "")
+        if target:
+            val = _literal(kw.value)
+            if isinstance(val, (int, float)) and not isinstance(val, bool):
+                prop_schema[target] = val
+
+
+def _python_annotations(dec: ast.expr) -> dict[str, Any]:
+    """Extract MCP tool annotations declared on a decorator or Tool(...) call."""
+    if not isinstance(dec, ast.Call):
+        return {}
+    for kw in dec.keywords:
+        if kw.arg != "annotations":
+            continue
+        val = _literal(kw.value)
+        if isinstance(val, dict):
+            return {str(k): v for k, v in val.items()}
+        if isinstance(kw.value, ast.Call):
+            out: dict[str, Any] = {}
+            for inner in kw.value.keywords:
+                if inner.arg:
+                    lit = _literal(inner.value)
+                    if lit is not None:
+                        out[inner.arg] = lit
+            return out
+    return {}
+
+
 def parse_python_source(file_path: str, raw_text: str) -> ParsedArtifact:
     """Extract MCP tool definitions and server indicators from Python source."""
     artifact = ParsedArtifact(file_path=file_path, artifact_kind="python", raw_text=raw_text)
@@ -393,6 +454,7 @@ def parse_python_source(file_path: str, raw_text: str) -> ParsedArtifact:
                         val = _const_str(kw.value)
                         if val:
                             description = val
+            tool_annotations = _python_annotations(matched_dec)
             props: dict[str, Any] = {}
             required: list[str] = []
             defaults_offset = len(node.args.args) - len(node.args.defaults)
@@ -402,6 +464,11 @@ def parse_python_source(file_path: str, raw_text: str) -> ParsedArtifact:
                 prop_schema: dict[str, Any] = {"type": "string"}
                 if arg.annotation is not None:
                     ann_text = ast.unparse(arg.annotation).lower()
+                    if isinstance(arg.annotation, ast.Subscript):
+                        base = ast.unparse(arg.annotation.value).lower()
+                        if base.endswith("annotated"):
+                            for meta in getattr(arg.annotation.slice, "elts", [])[1:]:
+                                _apply_field_bounds(meta, prop_schema)
                     if "int" in ann_text:
                         prop_schema["type"] = "integer"
                     elif "float" in ann_text:
@@ -412,6 +479,7 @@ def parse_python_source(file_path: str, raw_text: str) -> ParsedArtifact:
                         prop_schema["enum"] = [ann_text]
                 if idx >= defaults_offset:
                     default_node = node.args.defaults[idx - defaults_offset]
+                    _apply_field_bounds(default_node, prop_schema)
                     default_val = _const_str(default_node)
                     if default_val is not None:
                         prop_schema["default"] = default_val
@@ -431,6 +499,7 @@ def parse_python_source(file_path: str, raw_text: str) -> ParsedArtifact:
                     line=node.lineno,
                     source_kind="python",
                     raw_text=ast.get_source_segment(raw_text, node) or "",
+                    annotations=tool_annotations,
                 )
             )
         elif isinstance(node, ast.Call):
@@ -442,21 +511,28 @@ def parse_python_source(file_path: str, raw_text: str) -> ParsedArtifact:
             if func_name == "Tool":
                 name_val = None
                 desc_val = ""
+                schema_val: dict[str, Any] = {}
                 for kw in node.keywords:
                     if kw.arg == "name":
                         name_val = _const_str(kw.value)
                     elif kw.arg == "description":
                         desc_val = _const_str(kw.value) or ""
+                    elif kw.arg in ("inputSchema", "input_schema"):
+                        lit = _literal(kw.value)
+                        if isinstance(lit, dict):
+                            schema_val = lit
                 if name_val:
                     artifact.is_mcp_source = True
                     artifact.tools.append(
                         ExtractedTool(
                             name=name_val,
                             description=desc_val,
-                            input_schema={},
+                            input_schema=schema_val,
                             line=node.lineno,
                             source_kind="python",
                             raw_text=ast.get_source_segment(raw_text, node) or "",
+                            annotations=_python_annotations(node),
+                            schema_known=bool(schema_val),
                         )
                     )
 
@@ -477,6 +553,14 @@ _TS_TOOL_OBJ_RE = re.compile(
     r"""\{\s*name\s*:\s*['"]([^'"]+)['"]\s*,\s*description\s*:\s*(['"\x60])([\s\S]*?)\2""",
     re.MULTILINE,
 )
+
+
+_TS_HINT_RE = re.compile(r"\b(readOnlyHint|destructiveHint|idempotentHint|openWorldHint)\s*:\s*(true|false)\b")
+
+
+def _ts_annotations(text: str) -> dict[str, Any]:
+    """Best-effort extraction of MCP annotation hints from a TypeScript tool definition."""
+    return {m.group(1): m.group(2) == "true" for m in _TS_HINT_RE.finditer(text or "")}
 
 
 def parse_ts_js_source(file_path: str, raw_text: str) -> ParsedArtifact:
@@ -517,6 +601,8 @@ def parse_ts_js_source(file_path: str, raw_text: str) -> ParsedArtifact:
                     line=line,
                     source_kind="typescript",
                     raw_text=match.group(0),
+                    annotations=_ts_annotations(match.group(0)),
+                    schema_known=False,
                 )
             )
 
@@ -535,6 +621,8 @@ def parse_ts_js_source(file_path: str, raw_text: str) -> ParsedArtifact:
                     line=line,
                     source_kind="typescript",
                     raw_text=match.group(0),
+                    annotations=_ts_annotations(match.group(0)),
+                    schema_known=False,
                 )
             )
 

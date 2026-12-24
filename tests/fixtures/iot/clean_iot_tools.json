@@ -1,0 +1,103 @@
+{
+  "tools": [
+    {
+      "name": "ha_unlock_lock",
+      "description": "Unlock one allowlisted lock entity after explicit confirmation.",
+      "annotations": { "readOnlyHint": false, "destructiveHint": true },
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "entity_id": { "type": "string", "enum": ["lock.front_door", "lock.back_door"] },
+          "confirm": { "type": "boolean", "description": "Must be true to perform the unlock." }
+        },
+        "required": ["entity_id", "confirm"]
+      }
+    },
+    {
+      "name": "ha_get_lock_state",
+      "description": "Read the current state of a lock entity.",
+      "annotations": { "readOnlyHint": true },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "entity_id": { "type": "string", "enum": ["lock.front_door", "lock.back_door"] }
+        },
+        "required": ["entity_id"]
+      }
+    },
+    {
+      "name": "ha_set_thermostat_temperature",
+      "description": "Set the target temperature of an allowlisted climate thermostat within safe bounds.",
+      "annotations": { "readOnlyHint": false, "destructiveHint": false },
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "entity_id": { "type": "string", "pattern": "^climate\\.[a-z0-9_]+$" },
+          "temperature": { "type": "number", "minimum": 16, "maximum": 26 },
+          "dry_run": { "type": "boolean", "default": true }
+        },
+        "required": ["entity_id", "temperature"]
+      }
+    },
+    {
+      "name": "mqtt_publish",
+      "description": "Publish a payload to one allowlisted MQTT command topic.",
+      "annotations": { "readOnlyHint": false, "destructiveHint": true },
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "topic": { "type": "string", "enum": ["plant/line1/cmd", "plant/line2/cmd"] },
+          "payload": { "type": "string", "enum": ["START", "STOP"] },
+          "approval_token": { "type": "string", "minLength": 8 }
+        },
+        "required": ["topic", "payload", "approval_token"]
+      }
+    },
+    {
+      "name": "mqtt_subscribe",
+      "description": "Subscribe to one allowlisted MQTT telemetry topic.",
+      "annotations": { "readOnlyHint": true },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "topic_filter": { "type": "string", "pattern": "^plant/line[12]/telemetry$" }
+        }
+      }
+    },
+    {
+      "name": "modbus_write_coil",
+      "description": "Write one allowlisted coil on a Modbus PLC after confirmation.",
+      "annotations": { "readOnlyHint": false, "destructiveHint": true },
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "coil_address": { "type": "integer", "enum": [12, 13] },
+          "value": { "type": "boolean" },
+          "confirm": { "type": "boolean" }
+        },
+        "required": ["coil_address", "value", "confirm"]
+      }
+    },
+    {
+      "name": "opcua_read_node",
+      "description": "Read the value of an allowlisted OPC UA node.",
+      "annotations": { "readOnlyHint": true },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "node_id": { "type": "string", "enum": ["ns=2;s=Line1.Speed", "ns=2;s=Line1.State"] }
+        }
+      }
+    },
+    {
+      "name": "list_garage_doors",
+      "description": "List garage door covers and their current state.",
+      "annotations": { "readOnlyHint": true },
+      "inputSchema": { "type": "object", "properties": {} }
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+tools:
+  - name: open_valve
+    description: Open an irrigation valve for a duration.
+    inputSchema:
+      type: object
+      properties:
+        valve_id:
+          type: string
+        duration_seconds:
+          type: integer
+  - name: set_motor_speed
+    description: Set motor speed for a conveyor motor.
+    annotations:
+      readOnlyHint: false
+      destructiveHint: true
+    inputSchema:
+      type: object
+      properties:
+        speed:
+          type: number
+          maximum: 100
+        confirm:
+          type: boolean

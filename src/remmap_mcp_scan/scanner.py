@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .models import Finding, ScanResult, Severity
 from .parsers import ExtractedServerConfig, ExtractedTool, ParsedArtifact, parse_file
+from .iot_rules import scan_iot_tool
 from .rules import get_rule
 from .threat_feed import ThreatAdvisory, load_threat_feed, match_packages
 
@@ -386,6 +387,8 @@ def _scan_tool(tool: ExtractedTool, file_path: str) -> list[Finding]:
                 evidence=f"length={len(tool.description)}",
             )
         )
+
+    findings.extend(scan_iot_tool(tool, file_path, _make_finding))
 
     return findings
 
