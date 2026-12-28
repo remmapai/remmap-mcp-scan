@@ -1,3 +1,15 @@
+> **Archived — Consolidated into Flagship [remmapai/remmap](https://github.com/remmapai/remmap) (`v0.12.0+`)**
+>
+> Full rule parity (MCP001-MCP028) now ships directly inside flagship **RemMap** under the modular `ai-security` module via `remmap mcp` (plus unified `remmap scan` and MCP server tools).
+>
+> Install flagship RemMap instead:
+> ```bash
+> pip install remmap
+> remmap mcp .
+> ```
+
+---
+
 # remmap-mcp-scan
 
 [![CI](https://github.com/remmapai/remmap-mcp-scan/actions/workflows/ci.yml/badge.svg)](https://github.com/remmapai/remmap-mcp-scan/actions/workflows/ci.yml)
